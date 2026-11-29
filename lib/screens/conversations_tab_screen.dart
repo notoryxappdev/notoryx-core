@@ -50,8 +50,10 @@ class _ConversationsTabScreenState extends State<ConversationsTabScreen>
           return const SizedBox.shrink();
         }
 
-        final contacts = List<Contact>.from(connector.contacts)
-          ..sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
+        final contacts = connector.contacts
+            .where((c) => _hasConversation(connector, c))
+            .toList();
+        contacts.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
 
         final filtered = _searchText.isEmpty
             ? contacts
@@ -121,9 +123,16 @@ class _ConversationsTabScreenState extends State<ConversationsTabScreen>
                     child: filtered.isEmpty && _searchText.isNotEmpty
                         ? _EmptySearch(message: l10n.messages_noMatches)
                         : filtered.isEmpty
-                        ? _EmptyState(
-                            message: l10n.messages_empty,
-                            hint: l10n.messages_emptyHint,
+                        ? Column(
+                            children: [
+                              _ChannelsEntry(unreadCount: totalChannelUnread),
+                              Expanded(
+                                child: _EmptyState(
+                                  message: l10n.messages_empty,
+                                  hint: l10n.messages_emptyHint,
+                                ),
+                              ),
+                            ],
                           )
                         : ListView.builder(
                             controller: _scrollController,
@@ -168,6 +177,11 @@ class _ConversationsTabScreenState extends State<ConversationsTabScreen>
         );
       },
     );
+  }
+
+  bool _hasConversation(MeshCoreConnector connector, Contact contact) {
+    return connector.getUnreadCountForContact(contact) > 0 ||
+        connector.getMessages(contact).any((m) => !m.isCli);
   }
 
   void _scrollToFirstUnread(int contactIndex) {
