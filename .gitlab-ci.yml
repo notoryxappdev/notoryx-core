@@ -61,7 +61,7 @@ android-release:
   <<: *flutter_base
   stage: build
   rules:
-    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'
     - if: '$CI_PIPELINE_SOURCE == "web"'
       when: manual
   script:
@@ -70,8 +70,9 @@ android-release:
         echo "ERROR: ANDROID_KEYSTORE_BASE64 is not set at group level."
         exit 1
       }
+    - rm -rf /root/.gradle/caches /root/.m2 /opt/android-sdk-linux/emulator 2>/dev/null || true
     - bash ci/free-android-disk.sh || true
-    - yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "ndk;29.0.14206865" > /dev/null 2>&1 || true
+    - df -h
     - flutter pub get
     - dart run flutter_launcher_icons
     - echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/bastion-release.jks
@@ -110,7 +111,7 @@ publish-release:
     - job: android-release
       artifacts: true
   rules:
-    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'
   script:
     - apk add --no-cache curl python3 jq
     - |
@@ -122,13 +123,18 @@ publish-release:
 
       for apk in dist/*.apk; do
         fname=$(basename "$apk")
-        curl --fail \
+        echo "Uploading $fname ..."
+        status=$(curl -s -o /dev/null -w "%{http_code}" \
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --upload-file "$apk" \
-          "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}"
+          "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}")
+        [ "$status" = "200" ] || [ "$status" = "201" ] || [ "$status" = "422" ] || {
+          echo "Package upload failed for $fname: HTTP $status"; exit 1
+        }
+        echo "  $fname -> HTTP $status"
       done
 
-      jq -n \
+      status=$(jq -n \
         --arg name "${APP_NAME} ${VERSION}" \
         --arg tag  "${RELEASE_TAG}" \
         --arg url1 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK1}" \
@@ -144,10 +150,13 @@ publish-release:
             {name: $ln2, url: $url2, link_type: "package"}
           ]}
         }' | \
-        curl --fail \
+        curl -s -o /dev/null -w "%{http_code}" \
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --header "Content-Type: application/json" \
           --data @- \
-          "${API}/releases"
-
+          "${API}/releases")
+      [ "$status" = "200" ] || [ "$status" = "201" ] || [ "$status" = "422" ] || {
+        echo "Release creation failed: HTTP $status"; exit 1
+      }
+      echo "Release: HTTP $status"
       echo "Published ${RELEASE_TAG} to ${RELEASES_PROJECT}"
