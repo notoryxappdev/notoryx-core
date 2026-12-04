@@ -786,6 +786,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           command: 'set guest.password ${_guestPasswordController.text}',
         ));
       }
+      if (_roPasswordController.text.isNotEmpty) {
+        pending.add((
+          field: null,
+          command: 'set ro.password ${_roPasswordController.text}',
+        ));
+      }
 
       // Radio parameters are bundled in a single command.
       if (_dirtyFields.contains(_SettingField.radio) &&
