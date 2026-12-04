@@ -214,6 +214,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     _nameController.dispose();
     _passwordController.dispose();
     _guestPasswordController.dispose();
+    _roPasswordController.dispose();
     _freqController.dispose();
     _txPowerController.dispose();
     _latController.dispose();
