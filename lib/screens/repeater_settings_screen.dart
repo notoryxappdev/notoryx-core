@@ -1243,6 +1243,16 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
                 obscureText: true,
                 onChanged: (_) => _flagHasChanges(),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _roPasswordController,
+                decoration: const InputDecoration(
+                  labelText: 'Read-only password',
+                  helperText: 'Leave blank to disable',
+                ),
+                obscureText: true,
+                onChanged: (_) => _flagHasChanges(),
+              ),
             ],
           ),
         ),
