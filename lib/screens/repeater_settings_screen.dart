@@ -1010,6 +1010,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       if (!passwordsFailed) {
         _passwordController.clear();
         _guestPasswordController.clear();
+        _roPasswordController.clear();
       }
       setState(() {
         _isLoading = false;
