@@ -93,6 +93,11 @@ extension _ConnectorFrameHandlers on MeshCoreConnector {
           unawaited(_handlePostSignature(channelData!));
           break;
         }
+        if (channelData?.dataType == dataTypeOpenCheckIn) {
+          _lastChannelMsgRxTime = DateTime.now();
+          _handleOpenCheckIn(channelData!);
+          break;
+        }
         // Advance the sync state machine ALWAYS (above), but only reassemble
         // when the feature is actually on. Without this the "disabled" feature
         // still reassembles, persists and displays received images: the store
